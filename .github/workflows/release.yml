@@ -7,7 +7,7 @@ on:
 
 jobs:
   release:
-    uses: frakment/.github/.github/workflows/npm-package-release-reusable.yml@434c77d270241a9c4f2cf61415f1660894e1735f
+    uses: frakment/.github/.github/workflows/npm-package-release-reusable.yml@2126625d78882ad404dfb806c99a3ebc8d28fd74
     permissions:
       contents: write
       id-token: write
