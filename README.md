@@ -11,7 +11,7 @@ Exposes registry search, component source, compositions, and CLI install command
 
 The MCP server does not write files into a project or execute the returned commands.
 
-The MCP server exposes the web registry only. Use the Expo registry endpoints and the CLI `--expo` option for native components.
+The MCP server exposes the Frakment React component registry.
 
 ## Install
 
@@ -113,7 +113,9 @@ Clients without MCP support can use the registry HTTPS endpoints and CLI directl
 
 User-facing documentation is deployed from [`frakment/ui`](https://github.com/frakment/ui). When a change affects the MCP server's behavior, setup, tools, or public configuration, update the [MCP documentation](https://github.com/frakment/ui/blob/main/apps/web/content/docs/utilities/mcp.mdx) in a linked pull request.
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for the full contribution workflow, validation commands, release guidance, and cross-repository documentation requirements.
+See the [contribution guide](https://github.com/frakment/mcp/blob/main/CONTRIBUTING.md) for the full contribution workflow, validation commands, release guidance, and cross-repository documentation requirements.
+
+Community support and behavior reports follow the [Frakment Support guide](https://github.com/frakment/.github/blob/main/SUPPORT.md) and [Code of Conduct](https://github.com/frakment/.github/blob/main/CODE_OF_CONDUCT.md). For vulnerability reports, see the [MCP security policy](https://github.com/frakment/mcp/blob/main/SECURITY.md).
 
 ## License
 

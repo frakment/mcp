@@ -1,0 +1,18 @@
+name: DCO
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  dco:
+    uses: frakment/.github/.github/workflows/dco-reusable.yml@cbb09b840c5385af666438de74afe9a2963fc7ff
+    permissions:
+      contents: read
+      pull-requests: read
+    secrets:
+      token: ${{ secrets.GITHUB_TOKEN }}

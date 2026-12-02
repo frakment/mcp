@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Support and community standards
+    url: https://github.com/frakment/.github/blob/main/SUPPORT.md
+    about: Find support channels and read the Code of Conduct.
+  - name: Code of Conduct concern
+    url: https://github.com/frakment/ui/security/advisories/new
+    about: Report privately with [conduct] in the title; handled by @arrafipd, not independently.
+  - name: Security vulnerability
+    url: https://github.com/frakment/mcp/security/advisories/new
+    about: Report MCP vulnerabilities privately; do not open a public issue.
+  - name: MCP documentation
+    url: https://www.arrafi.dev/frakment/docs/utilities/mcp
+    about: Read the MCP documentation before opening a usage issue.
