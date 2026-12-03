@@ -5,7 +5,7 @@ export interface RegistryComponent {
 }
 
 export interface RegistryFile {
-  content?: string;
+  content: string;
   encoding?: "base64";
   path: string;
 }
@@ -13,13 +13,13 @@ export interface RegistryFile {
 export interface RegistryComponentPayload {
   dependencies?: string[];
   description?: string;
-  files?: RegistryFile[];
+  files: RegistryFile[];
   name: string;
   registryDependencies?: string[];
 }
 
 export interface RegistryIndex {
-  components?: RegistryComponent[];
+  components: RegistryComponent[];
 }
 
 export interface Scenario {
@@ -78,20 +78,71 @@ export const getScenario = (name: string): Scenario | undefined =>
   scenarios[name];
 
 export const labelRegistryFile = (file: RegistryFile): string =>
-  `--- ${file.path}${file.encoding ? ` (encoding: ${file.encoding})` : ""} ---\n${file.content || ""}`;
+  `--- ${file.path}${file.encoding ? ` (encoding: ${file.encoding})` : ""} ---\n${file.content}`;
+
+const componentNamePattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+export const isRegistryComponentName = (value: unknown): value is string =>
+  typeof value === "string" && componentNamePattern.test(value);
+
+const isRegistryComponent = (value: unknown): value is RegistryComponent =>
+  isRecord(value) &&
+  isRegistryComponentName(value.name) &&
+  (value.description === undefined || typeof value.description === "string") &&
+  (value.title === undefined || typeof value.title === "string");
+
+const isStringArray = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((entry) => typeof entry === "string");
+
+const isRegistryFile = (value: unknown): value is RegistryFile =>
+  isRecord(value) &&
+  typeof value.path === "string" &&
+  value.path.length > 0 &&
+  typeof value.content === "string" &&
+  (value.encoding === undefined || value.encoding === "base64");
+
+const isRegistryComponentPayload = (
+  value: unknown
+): value is RegistryComponentPayload =>
+  isRecord(value) &&
+  isRegistryComponentName(value.name) &&
+  (value.description === undefined || typeof value.description === "string") &&
+  (value.dependencies === undefined || isStringArray(value.dependencies)) &&
+  (value.registryDependencies === undefined ||
+    isStringArray(value.registryDependencies)) &&
+  Array.isArray(value.files) &&
+  value.files.every(isRegistryFile);
 
 export const getRegistryIndex = (value: unknown): RegistryIndex => {
-  if (!value || typeof value !== "object") {
-    return {};
+  if (!isRecord(value) || !Array.isArray(value.components)) {
+    throw new Error(
+      "Invalid registry index: expected an object with a components array"
+    );
   }
-  return value as RegistryIndex;
+
+  const components: RegistryComponent[] = [];
+  for (const [index, component] of value.components.entries()) {
+    if (!isRegistryComponent(component)) {
+      throw new Error(
+        `Invalid registry index: components[${index}] has an invalid shape`
+      );
+    }
+    components.push(component);
+  }
+
+  return { components };
 };
 
 export const getRegistryComponentPayload = (
   value: unknown
 ): RegistryComponentPayload => {
-  if (!value || typeof value !== "object") {
-    throw new Error("Invalid registry component payload");
+  if (!isRegistryComponentPayload(value)) {
+    throw new Error(
+      "Invalid registry component payload: expected valid component fields"
+    );
   }
-  return value as RegistryComponentPayload;
+  return value;
 };
