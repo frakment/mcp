@@ -144,7 +144,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
         `${REGISTRY}/r/${args.name}.json`
       )
     );
-    const files = (comp.files ?? []).map(labelRegistryFile).join("\n\n");
+    const files = comp.files.map(labelRegistryFile).join("\n\n");
     const text = [
       `# ${comp.name}`,
       comp.description ? `\n${comp.description}` : "",

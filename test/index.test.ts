@@ -69,6 +69,7 @@ describe("MCP registry helpers", () => {
     null,
     [],
     { name: "button", files: {} },
+    { name: "button" },
     { name: "button", files: [{ path: "button.tsx" }] },
     { name: "button", files: [{ path: "button.tsx", encoding: "utf8" }] },
     { name: "button", dependencies: "react" },

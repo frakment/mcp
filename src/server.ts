@@ -13,7 +13,7 @@ export interface RegistryFile {
 export interface RegistryComponentPayload {
   dependencies?: string[];
   description?: string;
-  files?: RegistryFile[];
+  files: RegistryFile[];
   name: string;
   registryDependencies?: string[];
 }
@@ -113,8 +113,8 @@ const isRegistryComponentPayload = (
   (value.dependencies === undefined || isStringArray(value.dependencies)) &&
   (value.registryDependencies === undefined ||
     isStringArray(value.registryDependencies)) &&
-  (value.files === undefined ||
-    (Array.isArray(value.files) && value.files.every(isRegistryFile)));
+  Array.isArray(value.files) &&
+  value.files.every(isRegistryFile);
 
 export const getRegistryIndex = (value: unknown): RegistryIndex => {
   if (!isRecord(value) || !Array.isArray(value.components)) {
