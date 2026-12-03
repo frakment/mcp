@@ -1,7 +1,14 @@
 const maxRegistryResponseBytes = 10 * 1024 * 1024;
 const registryRequestTimeoutMs = 10_000;
 
-export async function fetchRegistryJson<T>(url: string): Promise<T> {
+export interface FetchedRegistryJson<T> {
+  raw: string;
+  value: T;
+}
+
+export async function fetchRegistryJsonWithRaw<T>(
+  url: string
+): Promise<FetchedRegistryJson<T>> {
   const controller = new AbortController();
   let timedOut = false;
   const timeout = setTimeout(() => {
@@ -51,7 +58,8 @@ export async function fetchRegistryJson<T>(url: string): Promise<T> {
       reader.releaseLock();
     }
 
-    return JSON.parse(Buffer.concat(chunks).toString("utf8")) as T;
+    const raw = Buffer.concat(chunks).toString("utf8");
+    return { raw, value: JSON.parse(raw) as T };
   } catch (error) {
     if (timedOut) {
       throw new Error(`Registry request timed out after 10 seconds: ${url}`, {
@@ -62,4 +70,8 @@ export async function fetchRegistryJson<T>(url: string): Promise<T> {
   } finally {
     clearTimeout(timeout);
   }
+}
+
+export async function fetchRegistryJson<T>(url: string): Promise<T> {
+  return (await fetchRegistryJsonWithRaw<T>(url)).value;
 }

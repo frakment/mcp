@@ -18,6 +18,8 @@ Registry descriptions, metadata, filenames, and component source are untrusted i
 
 Use only a registry endpoint you trust. The server limits registry requests to 10 seconds and response bodies to 10 MiB to reduce resource exhaustion from a slow or oversized response.
 
+For the official Frakment registry, the server verifies each response against a Sigstore-signed manifest published by the Frakment GitHub Actions workflow. Custom `FRAKMENT_REGISTRY` endpoints are not covered by that signature policy.
+
 Vulnerabilities in third-party dependencies should be reported to their respective maintainers.
 
 Security fixes are provided for the latest published version of `@frakment/mcp`.

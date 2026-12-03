@@ -85,7 +85,7 @@ For VS Code with GitHub Copilot, save this as `.vscode/mcp.json`:
 
 | Variable            | Default                           | Purpose                                                    |
 | ------------------- | --------------------------------- | ---------------------------------------------------------- |
-| `FRAKMENT_REGISTRY` | `https://www.arrafi.dev/frakment` | Registry root URL. Do not include the registry API suffix. |
+| `FRAKMENT_REGISTRY` | `https://www.arrafi.dev/frakment` | Registry root URL. Do not include the registry API suffix. Custom endpoints are not covered by Frakment's Sigstore signature policy. |
 
 ## Development
 
