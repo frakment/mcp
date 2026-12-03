@@ -6,9 +6,9 @@ Thanks for contributing to the Frakment MCP server.
 
 This repository contains the source for `@frakment/mcp`, which connects AI clients to the Frakment web registry.
 
-The deployed website, registry, and public documentation are maintained in [`frakment/ui`](https://github.com/frakment/ui).
+The deployed website, registry, and public documentation are maintained in the [Frakment UI repository](https://github.com/frakment/ui).
 
-When a change affects MCP behavior, setup, tools, or public configuration, update the [MCP documentation](https://github.com/frakment/ui/blob/main/apps/web/content/docs/utilities/mcp.mdx) in a linked UI contribution.
+When a change affects MCP behavior, setup, tools, or public configuration, update the [MCP documentation](https://github.com/frakment/ui/blob/main/apps/content/docs/utilities/mcp.mdx) in a linked UI contribution.
 
 Internal tests, CI, and refactors that do not change user-facing behavior do not require a documentation update.
 

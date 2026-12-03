@@ -111,7 +111,7 @@ The server speaks JSON-RPC over stdin/stdout and works with MCP clients that sup
 
 Clients without MCP support can use the registry HTTPS endpoints and CLI directly.
 
-User-facing documentation is deployed from [`frakment/ui`](https://github.com/frakment/ui). When a change affects the MCP server's behavior, setup, tools, or public configuration, update the [MCP documentation](https://github.com/frakment/ui/blob/main/apps/web/content/docs/utilities/mcp.mdx) in a linked pull request.
+User-facing documentation is deployed from the [Frakment UI repository](https://github.com/frakment/ui). When a change affects the MCP server's behavior, setup, tools, or public configuration, update the [MCP documentation](https://github.com/frakment/ui/blob/main/apps/content/docs/utilities/mcp.mdx) in a linked pull request.
 
 See the [contribution guide](https://github.com/frakment/mcp/blob/main/CONTRIBUTING.md) for the full contribution workflow, validation commands, release guidance, and cross-repository documentation requirements.
 
