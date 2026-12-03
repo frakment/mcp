@@ -48,7 +48,13 @@ Follow the [Frakment Code of Conduct](https://github.com/frakment/.github/blob/m
 
 Anyone may contribute without joining the GitHub organization.
 
-Contributors who are not repository owners submit changes through pull requests. Owners and maintainers should use pull requests when another reviewer is available; direct pushes are limited to repository administration or urgent maintenance and must follow branch protection rules.
+Contributors who are not repository owners must submit changes through pull requests.
+
+Owners and maintainers should use pull requests whenever another reviewer is available.
+
+A repository owner may push directly only for repository administration or urgent maintenance, and only when active branch protection rules explicitly permit the push.
+
+This narrow exception never permits bypassing required reviews, status checks, or other protections; if repository rules require a pull request, one is still mandatory.
 
 See the [Frakment governance guide](https://github.com/frakment/.github/blob/main/GOVERNANCE.md) for organization governance and repository permission principles.
 

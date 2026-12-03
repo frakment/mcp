@@ -49,4 +49,33 @@ describe("MCP registry helpers", () => {
       }).name
     ).toBe("button");
   });
+
+  it.each([null, [], {}, { components: null }, { components: {} }])(
+    "rejects a malformed registry index: %j",
+    (value) => {
+      expect(() => getRegistryIndex(value)).toThrow("Invalid registry index");
+    }
+  );
+
+  it.each([
+    { components: [null] },
+    { components: [{ name: 1 }] },
+    { components: [{ name: "button", description: null }] },
+  ])("rejects malformed registry entries: %j", (value) => {
+    expect(() => getRegistryIndex(value)).toThrow("Invalid registry index");
+  });
+
+  it.each([
+    null,
+    [],
+    { name: "button", files: {} },
+    { name: "button", files: [{ path: "button.tsx" }] },
+    { name: "button", files: [{ path: "button.tsx", encoding: "utf8" }] },
+    { name: "button", dependencies: "react" },
+    { name: "button", registryDependencies: [null] },
+  ])("rejects a malformed component payload: %j", (value) => {
+    expect(() => getRegistryComponentPayload(value)).toThrow(
+      "Invalid registry component payload"
+    );
+  });
 });
