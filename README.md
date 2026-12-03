@@ -25,7 +25,7 @@ Or run it with pnpm:
 pnpm dlx @frakment/mcp
 ```
 
-Requires Node.js >= 22.18.0.
+Requires Node.js >= 22.22.2.
 
 Or pin it as a dev dependency:
 

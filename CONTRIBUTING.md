@@ -14,9 +14,11 @@ Internal tests, CI, and refactors that do not change user-facing behavior do not
 
 ## Development
 
-Use Node.js 22.18.0 or newer.
+Use Node.js 22.22.2 or newer.
 
-Install dependencies and run the checks with npm:
+GitHub Actions runs the required checks for pull requests. Running them locally is optional.
+
+To check locally with npm:
 
 ```bash
 npm ci
@@ -50,9 +52,9 @@ Anyone may contribute without joining the GitHub organization.
 
 Contributors without write access can contribute through a fork and pull request.
 
-Contributors with write access may push to branches allowed by the repository's GitHub permissions and active branch protection rules.
+Contributors with write access may push to branches allowed by the repository's GitHub permissions. Changes to `main` must go through a pull request.
 
-Branch protection requirements apply to everyone; do not bypass required reviews or checks.
+Pull requests to `main` require one approval and any CI checks required by the repository. The same rules apply regardless of contributor role.
 
 See the [Frakment governance guide](https://github.com/frakment/.github/blob/main/GOVERNANCE.md) for organization governance and repository permission principles.
 
