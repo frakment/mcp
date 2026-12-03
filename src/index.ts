@@ -18,6 +18,13 @@ import {
 const REGISTRY = (
   process.env.FRAKMENT_REGISTRY || "https://www.arrafi.dev/frakment"
 ).replace(/\/$/u, "");
+const componentNamePattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+
+function assertComponentName(value: unknown): asserts value is string {
+  if (typeof value !== "string" || !componentNamePattern.test(value)) {
+    throw new Error("Invalid component name");
+  }
+}
 
 async function fetchJson<T>(path: string): Promise<T> {
   const res = await fetch(`${REGISTRY}${path}`);
@@ -44,7 +51,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       description:
         "Get source files and dependency metadata for one web component. Binary assets are labeled base64 text.",
       inputSchema: {
-        properties: { name: { type: "string" } },
+        properties: {
+          name: {
+            pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            type: "string",
+          },
+        },
         required: ["name"],
         type: "object",
       },
@@ -62,7 +74,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     {
       description: "Get the npx install command for a web component.",
       inputSchema: {
-        properties: { name: { type: "string" } },
+        properties: {
+          name: {
+            pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            type: "string",
+          },
+        },
         required: ["name"],
         type: "object",
       },
@@ -107,8 +124,9 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
   }
 
   if (name === "view_component") {
+    assertComponentName(args.name);
     const comp = getRegistryComponentPayload(
-      await fetchJson<unknown>(`/r/${String(args.name)}.json`)
+      await fetchJson<unknown>(`/r/${args.name}.json`)
     );
     const files = (comp.files || []).map(labelRegistryFile).join("\n\n");
     const text = [
@@ -140,10 +158,11 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
   }
 
   if (name === "get_install_command") {
+    assertComponentName(args.name);
     return {
       content: [
         {
-          text: `npx frakment@latest add ${String(args.name)}`,
+          text: `npx frakment@latest add ${args.name}`,
           type: "text",
         },
       ],

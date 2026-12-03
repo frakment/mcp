@@ -93,7 +93,12 @@ describe("MCP tool protocol", () => {
       list_components: { type: "object", properties: {} },
       view_component: {
         type: "object",
-        properties: { name: { type: "string" } },
+        properties: {
+          name: {
+            pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            type: "string",
+          },
+        },
         required: ["name"],
       },
       search_components: {
@@ -103,7 +108,12 @@ describe("MCP tool protocol", () => {
       },
       get_install_command: {
         type: "object",
-        properties: { name: { type: "string" } },
+        properties: {
+          name: {
+            pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            type: "string",
+          },
+        },
         required: ["name"],
       },
       list_scenarios: { type: "object", properties: {} },
@@ -159,6 +169,26 @@ describe("MCP tool protocol", () => {
       { name: "button" },
       "npx frakment@latest add button"
     );
+  });
+
+  it("rejects invalid component names before fetching or formatting commands", async () => {
+    for (const name of ["../button", "button;echo", ""]) {
+      await expect(
+        client.callTool({
+          name: "get_install_command",
+          arguments: { name },
+        })
+      ).rejects.toThrow("Invalid component name");
+
+      await expect(
+        client.callTool({
+          name: "view_component",
+          arguments: { name },
+        })
+      ).rejects.toThrow("Invalid component name");
+    }
+
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("lists the available scenarios without fetching the registry", async () => {

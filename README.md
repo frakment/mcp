@@ -79,7 +79,7 @@ For VS Code with GitHub Copilot, save this as `.vscode/mcp.json`:
 | `list_scenarios`      | none                     | Ready-made compositions of web components.                                   |
 | `compose`             | `{ "scenario": "chat" }` | Curated components, install command, and dependency note.                    |
 
-`get_install_command` formats the supplied name without validating it; call `list_components` first to choose a valid slug.
+`get_install_command` accepts only valid component slugs; call `list_components` first to choose a name.
 
 ## Environment
 
