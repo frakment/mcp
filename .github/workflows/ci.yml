@@ -16,4 +16,4 @@ concurrency:
 
 jobs:
   ci:
-    uses: frakment/.github/.github/workflows/npm-package-ci-reusable.yml@226f34b5386c6eee6f613f109e63760b847ef833
+    uses: frakment/.github/.github/workflows/npm-package-ci-reusable.yml@d6aa80f402aadf73dc017fab974e59e5d3f28a57
