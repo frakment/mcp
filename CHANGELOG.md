@@ -1,5 +1,17 @@
 # @frakment/mcp
 
+## 2.0.0
+
+### Major Changes
+
+- 7963ed3: Require Node.js 22.22.2 or newer for patched Sigstore verification dependencies.
+
+### Patch Changes
+
+- 7963ed3: Bound registry response time and size, and label fetched registry content as untrusted.
+- 7963ed3: Verify official registry responses against the Sigstore-signed registry manifest before returning them to MCP clients.
+- 7963ed3: Reject malformed registry index and component payloads with explicit validation errors.
+
 ## 1.0.2
 
 ### Patch Changes
