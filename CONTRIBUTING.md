@@ -8,7 +8,7 @@ This repository contains the source for `@frakment/mcp`, which connects AI clien
 
 The deployed website, registry, and public documentation are maintained in the [Frakment UI repository](https://github.com/frakment/ui).
 
-When a change affects MCP behavior, setup, tools, or public configuration, update the [MCP documentation](https://github.com/frakment/ui/blob/main/apps/content/docs/utilities/mcp.mdx) in a linked UI contribution.
+When a change affects MCP behavior, setup, tools, or public configuration, update the [MCP documentation](https://github.com/frakment/ui/blob/main/apps/content/docs/utilities/mcp.mdx) in the UI repository.
 
 Internal tests, CI, and refactors that do not change user-facing behavior do not require a documentation update.
 
@@ -48,26 +48,12 @@ Follow the [Frakment Code of Conduct](https://github.com/frakment/.github/blob/m
 
 Anyone may contribute without joining the GitHub organization.
 
-Contributors who are not repository owners must submit changes through pull requests.
+Contributors without write access can contribute through a fork and pull request.
 
-Owners and maintainers should use pull requests whenever another reviewer is available.
+Contributors with write access may push to branches allowed by the repository's GitHub permissions and active branch protection rules.
 
-A repository owner may push directly only for repository administration or urgent maintenance, and only when active branch protection rules explicitly permit the push.
-
-This narrow exception never permits bypassing required reviews, status checks, or other protections; if repository rules require a pull request, one is still mandatory.
+Branch protection requirements apply to everyone; do not bypass required reviews or checks.
 
 See the [Frakment governance guide](https://github.com/frakment/.github/blob/main/GOVERNANCE.md) for organization governance and repository permission principles.
 
-Link the UI documentation pull request to the MCP source pull request so both changes can be reviewed and released together.
-
-## Sign-off (DCO)
-
-Every human-authored commit must be signed off with the Developer Certificate of Origin (DCO):
-
-```bash
-git commit -s -m "fix: describe the change"
-```
-
-The sign-off certifies that you have the right to submit your contribution under the project's license; it does not transfer copyright. See the [DCO text](https://github.com/frakment/ui/blob/main/docs/legal/DCO.txt).
-
-The DCO workflow checks contributor commits and skips Dependabot-generated pull requests.
+Coordinate related source and UI documentation updates so they ship together; link their pull requests when both changes use pull requests.
