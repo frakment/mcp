@@ -1,5 +1,11 @@
 # @frakment/mcp
 
+## 1.0.2
+
+### Patch Changes
+
+- ee77661: Validate component names before requesting registry files or returning install commands.
+
 ## 1.0.1
 
 ### Patch Changes
