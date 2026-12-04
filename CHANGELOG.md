@@ -1,5 +1,11 @@
 # @frakment/mcp
 
+## 2.1.0
+
+### Minor Changes
+
+- a415340: Expose integrity-verified agent skills through MCP skills and resource methods.
+
 ## 2.0.0
 
 ### Major Changes
