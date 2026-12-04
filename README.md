@@ -93,6 +93,8 @@ Clients should verify each resource's digest and size and confirm the parsed `SK
 
 `Verified` means the official skills manifest signature matches Frakment's signing workflow identity; `Community` labels component skills generated from a custom registry; `Experimental` is used when a signed manifest declares that tier.
 
+The signed registry and skills manifests are published as assets of the latest versioned Frakment GitHub release; Frakment does not create a separate `registry` release or tag.
+
 A verified signature establishes provenance and integrity, not that the instructions are safe.
 
 The server does not execute skill instructions, run tests, or modify project files.
