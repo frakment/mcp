@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const registryUrl = "https://registry.test/r/index.json";
 const manifestUrl =
-  "https://github.com/frakment/ui/releases/download/registry/manifest.json";
+  "https://github.com/frakment/ui/releases/latest/download/manifest.json";
 const signatureUrl =
-  "https://github.com/frakment/ui/releases/download/registry/manifest.sigstore.json";
+  "https://github.com/frakment/ui/releases/latest/download/manifest.sigstore.json";
 const signerIdentity =
   "^https://github\\.com/frakment/ui/\\.github/workflows/registry-sign\\.yml@refs/heads/main$";
 const indexRaw = JSON.stringify({ components: [{ name: "button" }] });

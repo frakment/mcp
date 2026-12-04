@@ -5,11 +5,14 @@ import {
   fetchRegistryJson,
   fetchRegistryJsonWithRaw,
 } from "./fetch-registry-json.ts";
+import { getSkillsManifest, type SkillsManifest } from "./skills.ts";
 
-const manifestUrl =
-  "https://github.com/frakment/ui/releases/download/registry/manifest.json";
-const signatureUrl =
-  "https://github.com/frakment/ui/releases/download/registry/manifest.sigstore.json";
+const signedArtifactsRoot =
+  "https://github.com/frakment/ui/releases/latest/download";
+const manifestUrl = `${signedArtifactsRoot}/manifest.json`;
+const signatureUrl = `${signedArtifactsRoot}/manifest.sigstore.json`;
+const skillsManifestUrl = `${signedArtifactsRoot}/skills-manifest.json`;
+const skillsSignatureUrl = `${signedArtifactsRoot}/skills-manifest.sigstore.json`;
 const signerIdentity =
   "^https://github\\.com/frakment/ui/\\.github/workflows/registry-sign\\.yml@refs/heads/main$";
 const sigstoreIssuer = "https://token.actions.githubusercontent.com";
@@ -26,6 +29,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 let manifestPromise: Promise<RegistryManifest> | undefined;
 let manifestExpiresAt = 0;
+let skillsManifestPromise: Promise<SkillsManifest> | undefined;
+let skillsManifestExpiresAt = 0;
 
 async function getSignedManifest(): Promise<RegistryManifest> {
   const [manifestResponse, signature] = await Promise.all([
@@ -62,6 +67,20 @@ async function getSignedManifest(): Promise<RegistryManifest> {
   return { files, version: 1 };
 }
 
+async function getSignedSkillsManifest(): Promise<SkillsManifest> {
+  const [manifestResponse, signature] = await Promise.all([
+    fetchRegistryJsonWithRaw<unknown>(skillsManifestUrl),
+    fetchRegistryJson<Bundle>(skillsSignatureUrl),
+  ]);
+  const sigstore = await import("sigstore");
+  await sigstore.verify(signature, Buffer.from(manifestResponse.raw), {
+    certificateIdentityURI: signerIdentity,
+    certificateIssuer: sigstoreIssuer,
+  });
+
+  return getSkillsManifest(manifestResponse.value);
+}
+
 export async function fetchSignedRegistryJson<T>(url: string): Promise<T> {
   if (!manifestPromise || Date.now() >= manifestExpiresAt) {
     const request = getSignedManifest();
@@ -87,4 +106,19 @@ export async function fetchSignedRegistryJson<T>(url: string): Promise<T> {
   }
 
   return response.value;
+}
+
+export async function fetchSignedSkillsManifest(): Promise<SkillsManifest> {
+  if (!skillsManifestPromise || Date.now() >= skillsManifestExpiresAt) {
+    const request = getSignedSkillsManifest();
+    skillsManifestPromise = request;
+    skillsManifestExpiresAt = Date.now() + manifestCacheDurationMs;
+    void request.catch(() => {
+      if (skillsManifestPromise === request) {
+        skillsManifestPromise = undefined;
+      }
+    });
+  }
+
+  return skillsManifestPromise;
 }
