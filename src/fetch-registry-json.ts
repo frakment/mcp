@@ -6,9 +6,10 @@ export interface FetchedRegistryJson<T> {
   value: T;
 }
 
-export async function fetchRegistryJsonWithRaw<T>(
-  url: string
-): Promise<FetchedRegistryJson<T>> {
+export async function fetchRegistryBytes(
+  url: string,
+  maxBytes = maxRegistryResponseBytes
+): Promise<Buffer> {
   const controller = new AbortController();
   let timedOut = false;
   const timeout = setTimeout(() => {
@@ -24,12 +25,11 @@ export async function fetchRegistryJsonWithRaw<T>(
     }
 
     const contentLength = Number(response.headers.get("content-length"));
-    if (
-      Number.isFinite(contentLength) &&
-      contentLength > maxRegistryResponseBytes
-    ) {
+    if (Number.isFinite(contentLength) && contentLength > maxBytes) {
       controller.abort();
-      throw new Error(`Registry response from ${url} exceeds 10 MiB`);
+      throw new Error(
+        `Registry response from ${url} exceeds ${maxBytes / 1024 / 1024} MiB`
+      );
     }
 
     if (!response.body) {
@@ -48,9 +48,11 @@ export async function fetchRegistryJsonWithRaw<T>(
         }
 
         responseBytes += value.byteLength;
-        if (responseBytes > maxRegistryResponseBytes) {
+        if (responseBytes > maxBytes) {
           controller.abort();
-          throw new Error(`Registry response from ${url} exceeds 10 MiB`);
+          throw new Error(
+            `Registry response from ${url} exceeds ${maxBytes / 1024 / 1024} MiB`
+          );
         }
         chunks.push(value);
       }
@@ -58,8 +60,7 @@ export async function fetchRegistryJsonWithRaw<T>(
       reader.releaseLock();
     }
 
-    const raw = Buffer.concat(chunks).toString("utf8");
-    return { raw, value: JSON.parse(raw) as T };
+    return Buffer.concat(chunks);
   } catch (error) {
     if (timedOut) {
       throw new Error(`Registry request timed out after 10 seconds: ${url}`, {
@@ -70,6 +71,13 @@ export async function fetchRegistryJsonWithRaw<T>(
   } finally {
     clearTimeout(timeout);
   }
+}
+
+export async function fetchRegistryJsonWithRaw<T>(
+  url: string
+): Promise<FetchedRegistryJson<T>> {
+  const raw = (await fetchRegistryBytes(url)).toString("utf8");
+  return { raw, value: JSON.parse(raw) as T };
 }
 
 export async function fetchRegistryJson<T>(url: string): Promise<T> {

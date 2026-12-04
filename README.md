@@ -79,7 +79,25 @@ For VS Code with GitHub Copilot, save this as `.vscode/mcp.json`:
 | `list_scenarios`      | none                     | Ready-made compositions of web components.                                   |
 | `compose`             | `{ "scenario": "chat" }` | Curated components, install command, and dependency note.                    |
 
-`get_install_command` accepts only valid component slugs; call `list_components` first to choose a name.
+`get_install_command` accepts only component names present in the current registry; call `list_components` first to choose a name.
+
+The MCP server returns the command but does not execute it.
+
+## Skills extension
+
+The server implements SEP-2640 `skills/list` and `skills/get` and exposes skill files through `resources/list` and `resources/read`.
+
+Skill listings include frontmatter, resource URIs, SHA-256 digests, byte sizes, and trust-tier metadata.
+
+Clients should verify each resource's digest and size and confirm the parsed `SKILL.md` frontmatter matches the listed frontmatter before activating a skill.
+
+`Verified` means the official skills manifest signature matches Frakment's signing workflow identity; `Community` labels component skills generated from a custom registry; `Experimental` is used when a signed manifest declares that tier.
+
+The signed registry and skills manifests are published as assets of the latest versioned Frakment GitHub release; Frakment does not create a separate `registry` release or tag.
+
+A verified signature establishes provenance and integrity, not that the instructions are safe.
+
+The server does not execute skill instructions, run tests, or modify project files.
 
 ## Environment
 
