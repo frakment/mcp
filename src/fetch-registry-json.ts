@@ -74,12 +74,16 @@ export async function fetchRegistryBytes(
 }
 
 export async function fetchRegistryJsonWithRaw<T>(
-  url: string
+  url: string,
+  maxBytes = maxRegistryResponseBytes
 ): Promise<FetchedRegistryJson<T>> {
-  const raw = (await fetchRegistryBytes(url)).toString("utf8");
+  const raw = (await fetchRegistryBytes(url, maxBytes)).toString("utf8");
   return { raw, value: JSON.parse(raw) as T };
 }
 
-export async function fetchRegistryJson<T>(url: string): Promise<T> {
-  return (await fetchRegistryJsonWithRaw<T>(url)).value;
+export async function fetchRegistryJson<T>(
+  url: string,
+  maxBytes = maxRegistryResponseBytes
+): Promise<T> {
+  return (await fetchRegistryJsonWithRaw<T>(url, maxBytes)).value;
 }

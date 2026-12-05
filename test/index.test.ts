@@ -4,27 +4,22 @@ import {
   getRegistryComponentPayload,
   getRegistryIndex,
   getScenario,
-  labelRegistryFile,
+  toStructuredRegistryFile,
 } from "../src/server.ts";
 
 describe("MCP registry helpers", () => {
-  it("formats base64 registry files with an encoding label", () => {
+  it("preserves structured file metadata and escapes control characters", () => {
     expect(
-      labelRegistryFile({
-        content: "AAAA",
+      toStructuredRegistryFile({
+        content: "before\u001bafter",
         encoding: "base64",
         path: "public/avatar.avif",
       })
-    ).toBe("--- public/avatar.avif (encoding: base64) ---\nAAAA");
-  });
-
-  it("formats plain registry files without encoding metadata", () => {
-    expect(
-      labelRegistryFile({
-        content: "export {};",
-        path: "components/ui/example.tsx",
-      })
-    ).toBe("--- components/ui/example.tsx ---\nexport {};");
+    ).toEqual({
+      content: "before\\u001bafter",
+      encoding: "base64",
+      path: "public/avatar.avif",
+    });
   });
 
   it("returns a known composition", () => {
@@ -61,6 +56,9 @@ describe("MCP registry helpers", () => {
     { components: [null] },
     { components: [{ name: 1 }] },
     { components: [{ name: "button", description: null }] },
+    { components: [{ name: "button" }, { name: "button" }] },
+    { components: [{ name: "button", description: "x".repeat(1_001) }] },
+    { components: Array.from({ length: 501 }, (_, index) => ({ name: `item-${index}` })) },
   ])("rejects malformed registry entries: %j", (value) => {
     expect(() => getRegistryIndex(value)).toThrow("Invalid registry index");
   });
@@ -72,6 +70,12 @@ describe("MCP registry helpers", () => {
     { name: "button" },
     { name: "button", files: [{ path: "button.tsx" }] },
     { name: "button", files: [{ path: "button.tsx", encoding: "utf8" }] },
+    { name: "button", files: [{ path: "../button.tsx", content: "export {};" }] },
+    { name: "button", files: [{ path: "button\u001b.tsx", content: "export {};" }] },
+    {
+      name: "button",
+      files: [{ path: "button.tsx", content: "x".repeat(256 * 1024 + 1) }],
+    },
     { name: "button", dependencies: "react" },
     { name: "button", registryDependencies: [null] },
   ])("rejects a malformed component payload: %j", (value) => {

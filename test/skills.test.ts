@@ -52,6 +52,9 @@ describe("MCP skills helpers", () => {
 
   it("creates hashed, size-bearing component skills with trust metadata", () => {
     const skill = createComponentSkill({ name: "button" }, true);
+    if (!skill) {
+      throw new Error("Expected a skill for a short component slug");
+    }
     const resource = skill.resources[0];
     const protocolSkill = toProtocolSkill(skill);
 
@@ -63,5 +66,11 @@ describe("MCP skills helpers", () => {
     expect(protocolSkill._meta["dev.frakment.skills/trustTier"]).toBe(
       "Verified"
     );
+  });
+
+  it("omits a component skill when its slug exceeds the skill name limit", () => {
+    expect(
+      createComponentSkill({ name: "a".repeat(46) }, true)
+    ).toBeUndefined();
   });
 });

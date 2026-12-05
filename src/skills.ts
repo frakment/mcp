@@ -34,6 +34,7 @@ export interface SkillsManifest {
 }
 
 const skillNamePattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+const componentSkillPrefix = "frakment-component-";
 const digestPattern = /^sha256:[a-f0-9]{64}$/u;
 const metadataPrefix = "dev.frakment.skills/";
 
@@ -176,10 +177,10 @@ function makeResource(uri: string, content: Buffer): SkillResource {
 export function createComponentSkill(
   component: RegistryComponent,
   isOfficialRegistry: boolean
-): SkillRecord {
-  const name = `frakment-component-${component.name}`;
+): SkillRecord | undefined {
+  const name = `${componentSkillPrefix}${component.name}`;
   if (!skillNamePattern.test(name) || name.length > 64) {
-    throw new Error(`Cannot create a skill for component "${component.name}"`);
+    return undefined;
   }
 
   const description = `Read-only guidance for the Frakment ${component.name} component.`;

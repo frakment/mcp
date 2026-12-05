@@ -81,7 +81,10 @@ async function getSignedSkillsManifest(): Promise<SkillsManifest> {
   return getSkillsManifest(manifestResponse.value);
 }
 
-export async function fetchSignedRegistryJson<T>(url: string): Promise<T> {
+export async function fetchSignedRegistryJson<T>(
+  url: string,
+  maxBytes?: number
+): Promise<T> {
   if (!manifestPromise || Date.now() >= manifestExpiresAt) {
     const request = getSignedManifest();
     manifestPromise = request;
@@ -94,7 +97,7 @@ export async function fetchSignedRegistryJson<T>(url: string): Promise<T> {
   }
   const [manifest, response] = await Promise.all([
     manifestPromise,
-    fetchRegistryJsonWithRaw<T>(url),
+    fetchRegistryJsonWithRaw<T>(url, maxBytes),
   ]);
   const fileName = new URL(url).pathname.split("/").pop();
   const expectedDigest = fileName ? manifest.files[fileName] : undefined;

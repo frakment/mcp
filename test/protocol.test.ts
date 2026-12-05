@@ -141,6 +141,7 @@ describe("MCP tool protocol", () => {
         type: "object",
         properties: {
           name: {
+            maxLength: 128,
             pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$",
             type: "string",
           },
@@ -148,14 +149,23 @@ describe("MCP tool protocol", () => {
         required: ["name"],
       },
       search_components: {
+        additionalProperties: false,
         type: "object",
-        properties: { query: { type: "string" } },
+        properties: {
+          query: {
+            maxLength: 256,
+            minLength: 1,
+            pattern: "^[^\\u0000-\\u001f\\u007f]+$",
+            type: "string",
+          },
+        },
         required: ["query"],
       },
       get_install_command: {
         type: "object",
         properties: {
           name: {
+            maxLength: 128,
             pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$",
             type: "string",
           },
@@ -164,8 +174,16 @@ describe("MCP tool protocol", () => {
       },
       list_scenarios: { type: "object", properties: {} },
       compose: {
+        additionalProperties: false,
         type: "object",
-        properties: { scenario: { type: "string" } },
+        properties: {
+          scenario: {
+            maxLength: 64,
+            minLength: 1,
+            pattern: "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$",
+            type: "string",
+          },
+        },
         required: ["scenario"],
       },
     });
@@ -184,13 +202,82 @@ describe("MCP tool protocol", () => {
     );
   });
 
-  it("returns component source, dependencies, and labeled binary assets", async () => {
-    await expectText(
-      "view_component",
-      { name: "button" },
-      `${untrustedNotice}# button\n\nClickable action\n\nDependencies: react\nRegistry dependencies: icons\n\n--- components/ui/button.tsx ---\nexport {};\n\n--- public/button.avif (encoding: base64) ---\nAAAA`,
-      ["/r/button.json"]
-    );
+  it("returns structured source files with untrusted-data disclosure", async () => {
+    const result = await client.callTool({
+      name: "view_component",
+      arguments: { name: "button" },
+    });
+
+    const content = result.content as { type: string; text: string }[];
+    expect(content).toHaveLength(1);
+    const text = content[0];
+    expect(text?.type).toBe("text");
+    if (text?.type !== "text") {
+      throw new Error("Expected text content");
+    }
+    expect(text.text).toContain(untrustedNotice);
+    expect(result.structuredContent).toEqual({
+      component: {
+        name: "button",
+        description: "Clickable action",
+        dependencies: ["react"],
+        registryDependencies: ["icons"],
+        files: [
+          {
+            path: "components/ui/button.tsx",
+            content: "export {};",
+          },
+          {
+            path: "public/button.avif",
+            encoding: "base64",
+            content: "AAAA",
+          },
+        ],
+      },
+      provenance:
+        "Custom FRAKMENT_REGISTRY; not covered by Frakment's signature policy",
+      trustWarning: untrustedNotice.trim(),
+    });
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
+      `${registry}/r/button.json`,
+    ]);
+  });
+
+  it("rejects component payloads whose name does not match the requested slug", async () => {
+    const url = `${registry}/r/button.json`;
+    const original = fixtures[url];
+    fixtures[url] = { ...(original as Record<string, unknown>), name: "avatar" };
+
+    try {
+      await expect(
+        client.callTool({
+          name: "view_component",
+          arguments: { name: "button" },
+        })
+      ).rejects.toThrow("does not match the requested name");
+    } finally {
+      fixtures[url] = original;
+    }
+  });
+
+  it("rejects unsafe component file paths", async () => {
+    const url = `${registry}/r/button.json`;
+    const original = fixtures[url] as Record<string, unknown>;
+    fixtures[url] = {
+      ...original,
+      files: [{ path: "../button.tsx", content: "export {};" }],
+    };
+
+    try {
+      await expect(
+        client.callTool({
+          name: "view_component",
+          arguments: { name: "button" },
+        })
+      ).rejects.toThrow("Invalid registry component payload");
+    } finally {
+      fixtures[url] = original;
+    }
   });
 
   it.each([
@@ -215,6 +302,35 @@ describe("MCP tool protocol", () => {
       `${untrustedNotice}Found 0 for "no-match":\n\n(none)`,
       ["/r/index.json"]
     );
+  });
+
+  it("rejects malformed or oversized search and compose arguments before fetching", async () => {
+    for (const arguments_ of [
+      { query: 12 },
+      { query: { toString: "chat" } },
+      { query: "" },
+      { query: "x".repeat(257) },
+      { query: "chat", extra: true },
+    ]) {
+      await expect(
+        client.callTool({ name: "search_components", arguments: arguments_ })
+      ).rejects.toThrow();
+    }
+
+    for (const arguments_ of [
+      { scenario: 12 },
+      { scenario: { toString: "chat" } },
+      { scenario: "" },
+      { scenario: "a".repeat(65) },
+      { scenario: "../chat" },
+      { scenario: "chat", extra: true },
+    ]) {
+      await expect(
+        client.callTool({ name: "compose", arguments: arguments_ })
+      ).rejects.toThrow();
+    }
+
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("returns the install command only for a component in the registry", async () => {
@@ -333,9 +449,84 @@ describe("MCP tool protocol", () => {
     expect(usageSkill?._meta["dev.frakment.skills/trustTier"]).toBe(
       "Verified"
     );
+    expect(usageSkill?._meta["dev.frakment.skills/provenance"]).toBe(
+      "Sigstore-verified Frakment skills manifest"
+    );
     expect(componentSkill?._meta["dev.frakment.skills/trustTier"]).toBe(
       "Community"
     );
+    expect(componentSkill?._meta["dev.frakment.skills/provenance"]).toBe(
+      "Custom registry; provenance not verified"
+    );
+  });
+
+  it("keeps component listings and skills available for slugs too long for skill URIs", async () => {
+    const index = fixtures[`${registry}/r/index.json`] as {
+      components: { name: string; description?: string }[];
+    };
+    const longName = "a".repeat(46);
+    index.components.push({ name: longName });
+
+    try {
+      const listing = await client.callTool({
+        name: "list_components",
+        arguments: {},
+      });
+      expect(listing.isError).not.toBe(true);
+      const content = listing.content as { type: string; text: string }[];
+      expect(content[0]).toMatchObject({
+        type: "text",
+        text: expect.stringContaining("Frakment components (3):"),
+      });
+
+      const result = await client.request(
+        { method: "skills/list", params: {} },
+        z.object({
+          resultType: z.literal("complete"),
+          skills: z.array(
+            z.object({ frontmatter: z.record(z.string(), z.unknown()) })
+          ),
+        })
+      );
+      expect(
+        result.skills.some(
+          (skill) => skill.frontmatter.name === `frakment-component-${longName}`
+        )
+      ).toBe(false);
+    } finally {
+      index.components.pop();
+    }
+  });
+
+  it("reports provenance and trust tiers in the resource listing", async () => {
+    const result = await client.request(
+      { method: "resources/list", params: {} },
+      z.object({
+        resources: z.array(
+          z.object({
+            _meta: z.record(z.string(), z.unknown()),
+            uri: z.string(),
+          })
+        ),
+      })
+    );
+    const officialResource = result.resources.find(
+      (resource) => resource.uri === skillUri
+    );
+    const componentResource = result.resources.find((resource) =>
+      resource.uri.includes("frakment-component-button")
+    );
+
+    expect(officialResource?._meta).toEqual({
+      "dev.frakment.skills/provenance":
+        "Sigstore-verified Frakment skills manifest",
+      "dev.frakment.skills/trustTier": "Verified",
+    });
+    expect(componentResource?._meta).toEqual({
+      "dev.frakment.skills/provenance":
+        "Custom registry; provenance not verified",
+      "dev.frakment.skills/trustTier": "Community",
+    });
   });
 
   it("gets a skill by URI and rejects unknown skill URIs", async () => {

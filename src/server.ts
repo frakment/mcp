@@ -22,6 +22,12 @@ export interface RegistryIndex {
   components: RegistryComponent[];
 }
 
+export interface StructuredRegistryFile {
+  content: string;
+  encoding?: "base64";
+  path: string;
+}
+
 export interface Scenario {
   components: string[];
   description: string;
@@ -77,10 +83,17 @@ export const scenarios: Record<string, Scenario> = {
 export const getScenario = (name: string): Scenario | undefined =>
   scenarios[name];
 
-export const labelRegistryFile = (file: RegistryFile): string =>
-  `--- ${file.path}${file.encoding ? ` (encoding: ${file.encoding})` : ""} ---\n${file.content}`;
-
 const componentNamePattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+const maxRegistryComponents = 500;
+const maxRegistryDescriptionLength = 1_000;
+const maxRegistryTitleLength = 256;
+const maxRegistryFiles = 64;
+const maxRegistryFilePathLength = 512;
+const maxRegistryFileBytes = 256 * 1024;
+const maxRegistryComponentFileBytes = 1024 * 1024;
+const maxRegistryMetadataEntries = 100;
+const maxRegistryMetadataEntryLength = 256;
+const forbiddenControlCharacters = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/gu;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -88,20 +101,48 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 export const isRegistryComponentName = (value: unknown): value is string =>
   typeof value === "string" && componentNamePattern.test(value);
 
+function isSafeRelativePath(value: string): boolean {
+  return (
+    value.length <= maxRegistryFilePathLength &&
+    !value.startsWith("/") &&
+    !value.includes("\\") &&
+    value.split("/").every(
+      (segment) =>
+        segment !== "." &&
+        segment !== ".." &&
+        /^[A-Za-z0-9._-]+$/u.test(segment)
+    )
+  );
+}
+
+function isBoundedStringArray(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length <= maxRegistryMetadataEntries &&
+    value.every(
+      (entry) =>
+        typeof entry === "string" &&
+        entry.length <= maxRegistryMetadataEntryLength
+    )
+  );
+}
+
 const isRegistryComponent = (value: unknown): value is RegistryComponent =>
   isRecord(value) &&
   isRegistryComponentName(value.name) &&
-  (value.description === undefined || typeof value.description === "string") &&
-  (value.title === undefined || typeof value.title === "string");
-
-const isStringArray = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every((entry) => typeof entry === "string");
+  (value.description === undefined ||
+    (typeof value.description === "string" &&
+      value.description.length <= maxRegistryDescriptionLength)) &&
+  (value.title === undefined ||
+    (typeof value.title === "string" &&
+      value.title.length <= maxRegistryTitleLength));
 
 const isRegistryFile = (value: unknown): value is RegistryFile =>
   isRecord(value) &&
   typeof value.path === "string" &&
-  value.path.length > 0 &&
+  isSafeRelativePath(value.path) &&
   typeof value.content === "string" &&
+  Buffer.byteLength(value.content, "utf8") <= maxRegistryFileBytes &&
   (value.encoding === undefined || value.encoding === "base64");
 
 const isRegistryComponentPayload = (
@@ -109,32 +150,64 @@ const isRegistryComponentPayload = (
 ): value is RegistryComponentPayload =>
   isRecord(value) &&
   isRegistryComponentName(value.name) &&
-  (value.description === undefined || typeof value.description === "string") &&
-  (value.dependencies === undefined || isStringArray(value.dependencies)) &&
+  (value.description === undefined ||
+    (typeof value.description === "string" &&
+      value.description.length <= maxRegistryDescriptionLength)) &&
+  (value.dependencies === undefined ||
+    isBoundedStringArray(value.dependencies)) &&
   (value.registryDependencies === undefined ||
-    isStringArray(value.registryDependencies)) &&
+    isBoundedStringArray(value.registryDependencies)) &&
   Array.isArray(value.files) &&
-  value.files.every(isRegistryFile);
+  value.files.length <= maxRegistryFiles &&
+  value.files.every(isRegistryFile) &&
+  value.files.reduce(
+    (total, file) =>
+      isRegistryFile(file)
+        ? total + Buffer.byteLength(file.content, "utf8")
+        : total,
+    0
+  ) <= maxRegistryComponentFileBytes;
 
 export const getRegistryIndex = (value: unknown): RegistryIndex => {
-  if (!isRecord(value) || !Array.isArray(value.components)) {
+  if (
+    !isRecord(value) ||
+    !Array.isArray(value.components) ||
+    value.components.length > maxRegistryComponents
+  ) {
     throw new Error(
-      "Invalid registry index: expected an object with a components array"
+      `Invalid registry index: expected an object with at most ${maxRegistryComponents} components`
     );
   }
 
   const components: RegistryComponent[] = [];
+  const seenNames = new Set<string>();
   for (const [index, component] of value.components.entries()) {
-    if (!isRegistryComponent(component)) {
+    if (
+      !isRegistryComponent(component) ||
+      seenNames.has(component.name)
+    ) {
       throw new Error(
-        `Invalid registry index: components[${index}] has an invalid shape`
+        `Invalid registry index: components[${index}] has an invalid shape or duplicate name`
       );
     }
+    seenNames.add(component.name);
     components.push(component);
   }
 
   return { components };
 };
+
+export const toStructuredRegistryFile = (
+  file: RegistryFile
+): StructuredRegistryFile => ({
+  content: file.content.replace(
+    forbiddenControlCharacters,
+    (character) =>
+      `\\u${character.codePointAt(0)?.toString(16).padStart(4, "0") ?? "0000"}`
+  ),
+  ...(file.encoding ? { encoding: file.encoding } : {}),
+  path: file.path,
+});
 
 export const getRegistryComponentPayload = (
   value: unknown
@@ -146,3 +219,7 @@ export const getRegistryComponentPayload = (
   }
   return value;
 };
+
+export const maxIndexResponseBytes = 2 * 1024 * 1024;
+export const maxComponentResponseBytes = 2 * 1024 * 1024;
+export const maxToolOutputBytes = 1024 * 1024;

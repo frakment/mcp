@@ -36,6 +36,21 @@ describe("fetchRegistryJson", () => {
     ).rejects.toThrow("exceeds 10 MiB");
   });
 
+  it("supports smaller per-request response limits", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        new Response(new Uint8Array(1_025), {
+          headers: { "content-length": "1" },
+        })
+      )
+    );
+
+    await expect(
+      fetchRegistryJson("https://registry.test/index.json", 1_024)
+    ).rejects.toThrow("exceeds");
+  });
+
   it("aborts requests that exceed the timeout", async () => {
     vi.useFakeTimers();
     const fetchMock = vi.fn<typeof fetch>(

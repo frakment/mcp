@@ -1,0 +1,12 @@
+name: Dependency Review
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  dependency-review:
+    uses: frakment/.github/.github/workflows/dependency-review-reusable.yml@03dbd1b111ca9bda415721149e08bf3184ac6d07

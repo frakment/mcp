@@ -1,0 +1,27 @@
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  packages: read
+  security-events: write
+
+jobs:
+  zizmor:
+    uses: frakment/.github/.github/workflows/zizmor-reusable.yml@03dbd1b111ca9bda415721149e08bf3184ac6d07
+
+  gitleaks:
+    uses: frakment/.github/.github/workflows/gitleaks-reusable.yml@03dbd1b111ca9bda415721149e08bf3184ac6d07
+
+  osv-scanner:
+    uses: frakment/.github/.github/workflows/osv-scanner-reusable.yml@03dbd1b111ca9bda415721149e08bf3184ac6d07
+
+  codeql:
+    uses: frakment/.github/.github/workflows/codeql-reusable.yml@03dbd1b111ca9bda415721149e08bf3184ac6d07
