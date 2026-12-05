@@ -15,13 +15,13 @@ permissions:
 
 jobs:
   zizmor:
-    uses: frakment/.github/.github/workflows/zizmor-reusable.yml@03dbd1b111ca9bda415721149e08bf3184ac6d07
+    uses: frakment/.github/.github/workflows/zizmor-reusable.yml@c7988a0d522bb9ab2e4d109b42822c982a9bf342
 
   gitleaks:
-    uses: frakment/.github/.github/workflows/gitleaks-reusable.yml@03dbd1b111ca9bda415721149e08bf3184ac6d07
+    uses: frakment/.github/.github/workflows/gitleaks-reusable.yml@c7988a0d522bb9ab2e4d109b42822c982a9bf342
 
   osv-scanner:
-    uses: frakment/.github/.github/workflows/osv-scanner-reusable.yml@03dbd1b111ca9bda415721149e08bf3184ac6d07
+    uses: frakment/.github/.github/workflows/osv-scanner-reusable.yml@c7988a0d522bb9ab2e4d109b42822c982a9bf342
 
   codeql:
-    uses: frakment/.github/.github/workflows/codeql-reusable.yml@03dbd1b111ca9bda415721149e08bf3184ac6d07
+    uses: frakment/.github/.github/workflows/codeql-reusable.yml@c7988a0d522bb9ab2e4d109b42822c982a9bf342

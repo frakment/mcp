@@ -33,7 +33,7 @@ const signature = { verificationMaterial: {}, content: {} };
 const cryptographicManifestRaw = readFileSync(
   new URL("./fixtures/manifest.json", import.meta.url),
   "utf8"
-);
+).replace(/\r\n/g, "\n");
 const cryptographicBundle = JSON.parse(
   readFileSync(
     new URL("./fixtures/manifest.sigstore.json", import.meta.url),
