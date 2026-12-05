@@ -1,5 +1,11 @@
 # @frakment/mcp
 
+## 2.1.1
+
+### Patch Changes
+
+- 9a75e2e: Harden component registry validation and bound data returned through MCP tools.
+
 ## 2.1.0
 
 ### Minor Changes
