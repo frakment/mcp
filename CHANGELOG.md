@@ -1,5 +1,11 @@
 # @frakment/mcp
 
+## 2.1.2
+
+### Patch Changes
+
+- 94a4a4e: Use the current CLI command form in generated component install commands.
+
 ## 2.1.1
 
 ### Patch Changes
