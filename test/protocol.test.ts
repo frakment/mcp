@@ -337,7 +337,7 @@ describe("MCP tool protocol", () => {
     await expectText(
       "get_install_command",
       { name: "button" },
-      "npx frakment@latest add button",
+      "npx frakment add button",
       ["/r/index.json"]
     );
   });
@@ -396,7 +396,7 @@ describe("MCP tool protocol", () => {
       "compose",
       { scenario: "CHAT" },
       "# chat\n\nChat interface with auto-scroll and animated turns\n\n" +
-        "Components: message, avatar\n\nInstall: npx frakment@latest add message\n\n" +
+        "Components: message, avatar\n\nInstall: npx frakment add message\n\n" +
         "message includes the message, bubble, scroll, and animated message primitives. Add avatar separately."
     );
   });
