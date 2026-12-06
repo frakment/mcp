@@ -414,7 +414,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     if (!index.components.some((component) => component.name === args.name)) {
       throw new Error("Unknown component name");
     }
-    return textToolResult(`npx frakment@latest add ${args.name}`);
+    return textToolResult(`npx frakment add ${args.name}`);
   }
 
   if (name === "list_scenarios") {
@@ -444,7 +444,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       "",
       `Components: ${match.components.join(", ")}`,
       "",
-      `Install: npx frakment@latest add ${match.install}`,
+      `Install: npx frakment add ${match.install}`,
       "",
       match.note,
     ];
