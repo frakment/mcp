@@ -136,10 +136,10 @@ describe("MCP tool protocol", () => {
     );
   }
 
-  it("lists exactly nine tools with their input schemas", async () => {
+  it("lists exactly ten tools with their input schemas", async () => {
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(9);
-    expect(new Set(tools.map((tool) => tool.name)).size).toBe(9);
+    expect(tools).toHaveLength(10);
+    expect(new Set(tools.map((tool) => tool.name)).size).toBe(10);
     expect(
       Object.fromEntries(tools.map((tool) => [tool.name, tool.inputSchema]))
     ).toEqual({
@@ -213,6 +213,18 @@ describe("MCP tool protocol", () => {
         required: ["names"],
       },
       component_dependencies: {
+        additionalProperties: false,
+        type: "object",
+        properties: {
+          name: {
+            maxLength: 128,
+            pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            type: "string",
+          },
+        },
+        required: ["name"],
+      },
+      component_health: {
         additionalProperties: false,
         type: "object",
         properties: {
@@ -509,6 +521,33 @@ describe("MCP tool protocol", () => {
       { name: "nonexistent" },
         'Components depending on "nonexistent" (0):\n\n(none)',
         ["/r/index.json"]
+    );
+  });
+
+  it("reports healthy component with resolved dependencies", async () => {
+    await expectText(
+      "component_health",
+      { name: "avatar" },
+      `Component health: healthy\n\nComponent: avatar\nPayload: valid\nFiles: 1\nDependencies: 1\nRegistry dependencies: 0\nDependencies resolved: yes`,
+      ["/r/index.json", "/r/avatar.json"]
+    );
+  });
+
+  it("reports degraded component with missing dependencies", async () => {
+    await expectText(
+      "component_health",
+      { name: "button" },
+      `Component health: degraded\n\nComponent: button\nPayload: valid\nFiles: 2\nDependencies: 1\nRegistry dependencies: 1\nMissing dependencies: react, icons`,
+      ["/r/index.json", "/r/button.json"]
+    );
+  });
+
+  it("reports unhealthy component not present in the index", async () => {
+    await expectText(
+      "component_health",
+      { name: "unknown-component" },
+      `Component health: unhealthy\n\n"unknown-component" is not present in the registry index at ${registry}/r/index.json`,
+      ["/r/index.json"]
     );
   });
 
