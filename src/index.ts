@@ -29,6 +29,7 @@ import {
   scenarios,
   toStructuredRegistryFile,
   type RegistryComponent,
+  type RegistryComponentPayload,
   type RegistryIndex,
 } from "./server.ts";
 import {
@@ -89,6 +90,14 @@ const fetchComponentsArgumentsSchema = z
   })
   .strict();
 const componentDependenciesArgumentsSchema = z
+  .object({
+    name: z
+      .string()
+      .max(maxComponentNameLength)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u),
+  })
+  .strict();
+const componentHealthArgumentsSchema = z
   .object({
     name: z
       .string()
@@ -393,6 +402,23 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       },
       name: "component_dependencies",
     },
+    {
+      description:
+        "Check the health of a single web component: whether it exists, its payload is valid, and its dependencies reference known registry components.",
+      inputSchema: {
+        additionalProperties: false,
+        properties: {
+          name: {
+            maxLength: maxComponentNameLength,
+            pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            type: "string",
+          },
+        },
+        required: ["name"],
+        type: "object",
+      },
+      name: "component_health",
+    },
   ],
 }));
 
@@ -665,6 +691,65 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
               .join("\n")
           : "(none)"
       }`
+    );
+  }
+
+  if (name === "component_health") {
+    const { name: componentName } =
+      componentHealthArgumentsSchema.parse(toolArguments);
+    const index = getRegistryIndex(
+      await fetchConfiguredRegistryJson<unknown>(
+        `${REGISTRY}/r/index.json`,
+        maxIndexResponseBytes
+      )
+    );
+    const knownNames = new Set(index.components.map((c) => c.name));
+    if (!knownNames.has(componentName)) {
+      return textToolResult(
+        `Component health: unhealthy\n\n"${componentName}" is not present in the registry index at ${REGISTRY}/r/index.json`
+      );
+    }
+    let comp: RegistryComponentPayload;
+    try {
+      comp = getRegistryComponentPayload(
+        await fetchConfiguredRegistryJson<unknown>(
+          `${REGISTRY}/r/${componentName}.json`,
+          maxComponentResponseBytes
+        )
+      );
+    } catch (error) {
+      return textToolResult(
+        `Component health: unhealthy\n\nCould not fetch or parse component payload for "${componentName}": ${error instanceof Error ? error.message : String(error)}`
+      );
+    }
+    if (comp.name !== componentName) {
+      return textToolResult(
+        `Component health: unhealthy\n\nRegistry component name "${comp.name}" does not match the requested name "${componentName}"`
+      );
+    }
+    const details = [
+      `Component: ${componentName}`,
+      `Payload: valid`,
+      `Files: ${comp.files.length}`,
+      `Dependencies: ${(comp.dependencies ?? []).length}`,
+      `Registry dependencies: ${(comp.registryDependencies ?? []).length}`,
+    ];
+    const allDependencies = [
+      ...(comp.dependencies ?? []),
+      ...(comp.registryDependencies ?? []),
+    ];
+    const missingDeps = allDependencies.filter((d) => !knownNames.has(d));
+    if (missingDeps.length > 0) {
+      details.push(
+        `Missing dependencies: ${missingDeps.join(", ")}`
+      );
+      return textToolResult(
+        `Component health: degraded\n\n${details.join("\n")}`
+      );
+    }
+    details.push(`Dependencies resolved: yes`);
+    return textToolResult(
+      `Component health: healthy\n\n${details.join("\n")}`
     );
   }
 
