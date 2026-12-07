@@ -58,6 +58,13 @@ const fixtures: Record<string, unknown> = {
       { path: "public/button.avif", content: "AAAA", encoding: "base64" },
     ],
   },
+  [`${registry}/r/avatar.json`]: {
+    name: "avatar",
+    description: "Profile image",
+    dependencies: ["button"],
+    registryDependencies: [],
+    files: [{ path: "components/ui/avatar.tsx", content: "export {};" }],
+  },
 };
 
 describe("MCP tool protocol", () => {
@@ -129,10 +136,10 @@ describe("MCP tool protocol", () => {
     );
   }
 
-  it("lists exactly six tools with their input schemas", async () => {
+  it("lists exactly nine tools with their input schemas", async () => {
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(6);
-    expect(new Set(tools.map((tool) => tool.name)).size).toBe(6);
+    expect(tools).toHaveLength(9);
+    expect(new Set(tools.map((tool) => tool.name)).size).toBe(9);
     expect(
       Object.fromEntries(tools.map((tool) => [tool.name, tool.inputSchema]))
     ).toEqual({
@@ -185,6 +192,37 @@ describe("MCP tool protocol", () => {
           },
         },
         required: ["scenario"],
+      },
+      health_check: { type: "object", properties: {} },
+      fetch_components: {
+        additionalProperties: false,
+        type: "object",
+        properties: {
+          names: {
+            description: "Component names to fetch (1-50)",
+            items: {
+              maxLength: 128,
+              pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              type: "string",
+            },
+            maxItems: 50,
+            minItems: 1,
+            type: "array",
+          },
+        },
+        required: ["names"],
+      },
+      component_dependencies: {
+        additionalProperties: false,
+        type: "object",
+        properties: {
+          name: {
+            maxLength: 128,
+            pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            type: "string",
+          },
+        },
+        required: ["name"],
       },
     });
     for (const tool of tools) {
@@ -398,6 +436,79 @@ describe("MCP tool protocol", () => {
       "# chat\n\nChat interface with auto-scroll and animated turns\n\n" +
         "Components: message, avatar\n\nInstall: npx frakment add message\n\n" +
         "message includes the message, bubble, scroll, and animated message primitives. Add avatar separately."
+    );
+  });
+
+  it("reports registry health for a reachable custom registry", async () => {
+    await expectText(
+      "health_check",
+      {},
+      `Registry health: healthy\n\nRegistry: ${registry}\nComponents: 2\nReachable: yes\nIndex valid: yes`,
+      ["/r/index.json"]
+    );
+  });
+
+  it("fetches multiple components in one call", async () => {
+    const result = await client.callTool({
+      name: "fetch_components",
+      arguments: { names: ["button", "avatar"] },
+    });
+    const content = result.content as { type: string; text: string }[];
+    expect(content).toHaveLength(1);
+    const text = content[0];
+    expect(text?.type).toBe("text");
+    if (text?.type !== "text") {
+      throw new Error("Expected text content");
+    }
+    expect(text.text).toContain(untrustedNotice);
+    expect(text.text).toContain("Fetched 2 component(s)");
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
+      `${registry}/r/index.json`,
+      `${registry}/r/button.json`,
+      `${registry}/r/avatar.json`,
+    ]);
+  });
+
+  it("rejects unknown component names in fetch_components", async () => {
+    await expect(
+      client.callTool({
+        name: "fetch_components",
+        arguments: { names: ["button", "unknown-component"] },
+      })
+    ).rejects.toThrow("Unknown component(s): unknown-component");
+
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
+      `${registry}/r/index.json`,
+    ]);
+  });
+
+  it("returns reverse dependencies for a component", async () => {
+    const indexUrl = `${registry}/r/index.json`;
+    const originalIndex = fixtures[indexUrl] as {
+      components: { name: string; description?: string; dependencies?: string[] }[];
+    };
+    const avatarEntry = originalIndex.components.find((c) => c.name === "avatar");
+    if (avatarEntry) {
+      avatarEntry.dependencies = ["button"];
+    }
+    try {
+      await expectText(
+        "component_dependencies",
+        { name: "button" },
+        `Components depending on "button" (1):\n\n- avatar: Profile image`,
+        ["/r/index.json"]
+      );
+    } finally {
+      fixtures[indexUrl] = originalIndex;
+    }
+  });
+
+  it("returns none when no components depend on the given component", async () => {
+    await expectText(
+      "component_dependencies",
+      { name: "nonexistent" },
+        'Components depending on "nonexistent" (0):\n\n(none)',
+        ["/r/index.json"]
     );
   });
 
