@@ -1,5 +1,11 @@
 # @frakment/mcp
 
+## 2.2.0
+
+### Minor Changes
+
+- a45cd86: Filter component search by category and tags and suggest close names on a miss.
+
 ## 2.1.2
 
 ### Patch Changes
