@@ -1,4 +1,6 @@
 export interface RegistryComponent {
+  category?: string;
+  tags?: string[];
   description?: string;
   name: string;
   title?: string;
@@ -223,3 +225,17 @@ export const getRegistryComponentPayload = (
 export const maxIndexResponseBytes = 2 * 1024 * 1024;
 export const maxComponentResponseBytes = 2 * 1024 * 1024;
 export const maxToolOutputBytes = 1024 * 1024;
+
+// One insertion, deletion, replacement or adjacent transposition.
+export function nearName(a: string, b: string): boolean {
+  if (a.length < 3 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length !== b.length) {
+    return a.length > b.length
+      ? a.slice(i + 1) === b.slice(i)
+      : a.slice(i) === b.slice(i + 1);
+  }
+  return a.slice(i + 1) === b.slice(i + 1) ||
+    (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+}

@@ -44,7 +44,7 @@ For VS Code with GitHub Copilot, save this as `.vscode/mcp.json`:
 | Tool | What it does |
 | --- | --- |
 | `list_components` | Lists available web components. |
-| `search_components` | Searches components by name or description. |
+| `search_components` | Searches names and descriptions. Optional category and tags filters are case-insensitive and require every requested tag. |
 | `view_component` | Returns a component's source files and dependency metadata. |
 | `get_install_command` | Returns `npx frakment add <name>` for a component in the registry. |
 | `list_scenarios` | Lists ready-made component compositions. |
@@ -80,3 +80,12 @@ For community support, see the [Frakment Support guide](https://github.com/frakm
 ## License
 
 Licensed under the [MIT License](./LICENSE).
+
+### Filtering component searches
+
+For example, call `search_components` with
+`{"query":"buton","category":"form","tags":["input","action"]}`.
+Only components with that category and both tags qualify. Metadata is optional
+in the registry, so omit the filters for registries without it. If a substring
+search returns no hits, queries of three or more characters also match names
+within one edit, including swapped adjacent letters.

@@ -19,7 +19,7 @@ const untrustedNotice =
 const fixtures: Record<string, unknown> = {
   [`${registry}/r/index.json`]: {
     components: [
-      { name: "button", description: "Clickable action" },
+      { name: "button", description: "Clickable action", category: "Form", tags: ["input", "action"] },
       { name: "avatar", description: "Profile image" },
     ],
   },
@@ -159,6 +159,12 @@ describe("MCP tool protocol", () => {
         additionalProperties: false,
         type: "object",
         properties: {
+          category: { type: "string", minLength: 1, maxLength: 64 },
+          tags: {
+            type: "array",
+            items: { type: "string", minLength: 1, maxLength: 64 },
+            maxItems: 16,
+          },
           query: {
             maxLength: 256,
             minLength: 1,
@@ -345,6 +351,33 @@ describe("MCP tool protocol", () => {
     await expectText("search_components", { query }, text, ["/r/index.json"]);
   });
 
+  it.each([
+    { query: "buton" },
+    { query: "butotn" },
+    { query: "click", category: "form" },
+    { query: "a", tags: ["INPUT"] },
+    { query: "buton", category: "form", tags: ["input", "action"] },
+  ])("filters components before typo fallback: %j", async (args) => {
+    await expectText(
+      "search_components",
+      args,
+      `${untrustedNotice}Found 1 for "${args.query}":\n\n- button: Clickable action`,
+      ["/r/index.json"]
+    );
+  });
+
+  it.each([
+    { query: "button", tags: ["input", "absent"] },
+    { query: "buton", category: "navigation" },
+  ])("does not bypass search filters: %j", async (args) => {
+    await expectText(
+      "search_components",
+      args,
+      `${untrustedNotice}Found 0 for "${args.query}":\n\n(none)`,
+      ["/r/index.json"]
+    );
+  });
+
   it("returns an ordinary text response for an empty search result", async () => {
     await expectText(
       "search_components",
@@ -356,6 +389,9 @@ describe("MCP tool protocol", () => {
 
   it("rejects malformed or oversized search and compose arguments before fetching", async () => {
     for (const arguments_ of [
+      { query: "button", category: " " },
+      { query: "button", tags: [12] },
+      { query: "button", tags: Array(17).fill("input") },
       { query: 12 },
       { query: { toString: "chat" } },
       { query: "" },
