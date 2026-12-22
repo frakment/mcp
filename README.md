@@ -64,6 +64,28 @@ It provides published Frakment skills from a signed release manifest and can gen
 
 Custom registries are not covered by Frakment's Sigstore signature policy. Published Skills continue to come from Frakment's signed release manifest.
 
+### Index cache
+
+By default every tool call fetches the component index again. Set `MCP_CACHE_TTL` to a whole number of seconds to reuse the index in memory for that long:
+
+```json
+{
+  "mcpServers": {
+    "frakment": {
+      "command": "npx",
+      "args": ["-y", "@frakment/mcp"],
+      "env": { "MCP_CACHE_TTL": "60" }
+    }
+  }
+}
+```
+
+Leave it unset, or set it to `0`, to fetch on every call. With a TTL, a registry change can take up to that long to appear. An expired index is fetched again and is never served if that fetch fails.
+
+The official index is stored only after it matches Frakment's signed manifest. The cache covers `list_components`, `search_components`, `get_install_command`, `fetch_components` and `component_dependencies`. Component files, skills, `health_check` and `component_health` are always fetched.
+
+Set `NODE_DEBUG=frakment-mcp` to log cache hits and loads to stderr.
+
 ## Development
 
 ```bash

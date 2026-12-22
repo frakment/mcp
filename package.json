@@ -30,6 +30,7 @@
     "LICENSE"
   ],
   "scripts": {
+    "bench": "node scripts/run-package-script.ts build && node bench/index-cache.mjs",
     "build": "tsc -p tsconfig.build.json && node scripts/copy-runtime-package.ts",
     "changeset": "changeset",
     "prepack": "node scripts/run-package-script.ts build",
